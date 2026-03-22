@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Grid 100 - Dashboard</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --accent: #f43f5e;
+            --success: #10b981;
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.15) 0, transparent 50%);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        /* --- Auth Layer --- */
+        .auth-layer {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .auth-layer.active {
+            display: flex;
+        }
+
+        .auth-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            padding: 3rem;
+            border-radius: 32px;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .auth-card.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+
+        /* --- Main Layout --- */
+        #game-ui {
+            display: none;
+            /* Default hidden */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #game-ui.active {
+            display: flex;
+            /* Show only when active */
+        }
+
+        .sidebar {
+            width: 450px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(40px);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .sidebar-header h3 {
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .sidebar-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .sidebar-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-right: 5px;
+        }
+
+        .sidebar-user {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 0.8rem 1.2rem;
+            border-radius: 16px;
+            border: 1px solid transparent;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar-user .name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #fff;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .sidebar-user.clickable:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            transform: translateX(5px);
+        }
+
+        .sidebar-footer {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .user-profile {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 1.5rem;
+        }
+
+        .user-profile .name {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .user-profile .bal {
+            font-size: 1rem;
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        /* --- Main Content --- */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 2.5rem;
+            overflow: hidden;
+            /* Scroller handles overflow */
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #6366f1, #a855f7, #f43f5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+
+        .stat-badges {
+            display: flex;
+            gap: 15px;
+        }
+
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.8rem 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        /* --- Grid --- */
+        .grid-scroller {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .grid-container {
+            position: relative;
+            padding: 30px;
+            /* Space for labels */
+        }
+
+        .grid-wrapper {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(40px);
+            padding: 2.5rem;
+            border-radius: 40px;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            box-shadow:
+                0 0 50px rgba(0, 0, 0, 0.5),
+                inset 0 0 20px rgba(255, 255, 255, 0.02);
+            width: fit-content;
+            position: relative;
+        }
+
+        .grid-label {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 0.65rem;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .label-top {
+            top: 0;
+            left: 60px;
+            right: 60px;
+            height: 30px;
+        }
+
+        .label-bottom {
+            bottom: 0;
+            left: 60px;
+            right: 60px;
+            height: 30px;
+        }
+
+        .label-left {
+            top: 60px;
+            bottom: 60px;
+            left: 0;
+            width: 30px;
+            flex-direction: column;
+        }
+
+        .label-right {
+            top: 60px;
+            bottom: 60px;
+            right: 0;
+            width: 30px;
+            flex-direction: column;
+        }
+
+        .grid-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 42px;
+            padding: 2px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), transparent, rgba(244, 63, 94, 0.3));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(10, 45px);
+            gap: 8px;
+        }
+
+        .cell {
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.4);
+            position: relative;
+        }
+
+        .cell:hover:not(.revealed) {
+            transform: scale(1.1);
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            color: #fff;
+            z-index: 5;
+        }
+
+        .cell.my-pick {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--primary);
+            color: #fff;
+            box-shadow: inset 0 0 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .cell.taken {
+            cursor: not-allowed;
+            background: rgba(255, 255, 255, 0.01);
+            border-color: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.02);
+        }
+
+        .cell.win {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            border-color: #6ee7b7;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.5);
+        }
+
+        .cell-owner {
+            position: absolute;
+            bottom: 4px;
+            font-size: 0.4rem;
+            color: var(--primary);
+            font-weight: 800;
+            text-transform: uppercase;
+            width: 100%;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 0 2px;
+        }
+
+        /* --- Buttons & More --- */
+        .btn {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border: none;
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .add-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 700;
+            transition: 0.3s;
+        }
+
+        /* --- Overlay Cards --- */
+        .overlay-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 3rem;
+            border-radius: 32px;
+            text-align: center;
+            max-width: 500px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            .sidebar {
+                width: 80px;
+                padding: 1rem;
+            }
+
+            .sidebar h3,
+            .sidebar .bal,
+            .sidebar .name {
+                display: none;
+            }
+
+            .sidebar-footer {
+                padding-top: 1rem;
+            }
+
+            .user-profile {
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Auth Layer -->
+    <div id="auth-overlay" class="auth-layer active">
+        <div id="login-card" class="auth-card active">
+            <h1 style="font-size: 2.2rem; margin-bottom: 0.5rem;">LUCKY GRID</h1>
+            <p style="color: #94a3b8; margin-bottom: 2rem;">Please Login to Start</p>
+            <div class="input-group">
+                <input type="text" id="login-user" placeholder="Username or Phone Number" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="login-pass" placeholder="Password" required>
+            </div>
+            <button class="btn" style="width: 100%;" onclick="handleLogin()">LOGIN</button>
+            <p style="margin-top: 20px; font-size: 0.9rem;">No account? <a href="#" onclick="toggleAuth('register')"
+                    style="color: var(--primary);">Register</a></p>
+        </div>
+
+        <div id="register-card" class="auth-card">
+            <h2>CREATE ACCOUNT</h2>
+            <p style="color: #94a3b8; margin-bottom: 25px;">Join the Lucky Grid</p>
+            <div class="input-group">
+                <input type="text" id="reg-user" placeholder="Username" required>
+            </div>
+            <div class="input-group">
+                <input type="tel" id="reg-phone" placeholder="Phone Number" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="reg-pass" placeholder="Password" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="reg-confirm" placeholder="Confirm Password" required>
+            </div>
+            <button class="btn" style="width: 100%;" onclick="handleRegister()">REGISTER</button>
+            <p style="margin-top: 20px; font-size: 0.9rem;">Have account? <a href="#" onclick="toggleAuth('login')"
+                    style="color: var(--primary);">Login</a></p>
+        </div>
+    </div>
+
+    <!-- Main App UI -->
+    <div id="game-ui">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>LEADERBOARD</h3>
+            </div>
+            <div id="sidebar-user-list" class="sidebar-list"></div>
+
+            <div class="sidebar-header"
+                style="margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                <h3>RECENT WINS</h3>
+            </div>
+            <div id="sidebar-win-history" class="sidebar-list" style="flex-grow: 0; max-height: 200px;"></div>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <span id="user-display" class="name">Player</span>
+                    <span id="balance-display" class="bal">Rs. 0</span>
+                </div>
+                <button class="btn" style="width: 100%; padding: 0.5rem; font-size: 0.8rem;"
+                    onclick="handleLogout()">LOGOUT</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="game-header" style="margin-bottom: 2rem; flex-shrink: 0;">
+                <div>
+                    <h1>LUCKY GRID 100</h1>
+                    <p id="board-info" class="subtitle">Board #1 | Each square costs Rs. 50</p>
+                </div>
+                <div class="header-actions" style="display: flex; gap: 1rem; align-items: center;">
+                    <div id="admin-collection-stat" class="stat-badge"
+                        style="background: rgba(16, 185, 129, 0.1); border-color: var(--success); color: var(--success); font-size: 0.7rem; padding: 0.5rem 1rem; display: none;">
+                        Total Collect: Rs. 0</div>
+                    <button id="admin-set-winner-btn" class="btn" style="background: var(--primary); display: none;"
+                        onclick="promptSetWinner()">SET WINNER</button>
+                    <button id="admin-new-board-btn" class="btn" style="background: var(--accent); display: none;"
+                        onclick="createNewBoard()">NEW BOARD</button>
+                </div>
+            </header>
+
+            <div class="grid-scroller">
+                <div class="grid-container">
+                    <!-- Labels -->
+                    <div class="grid-label label-top">
+                        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span>
+                    </div>
+                    <div class="grid-label label-bottom">
+                        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span>
+                    </div>
+                    <div class="grid-label label-left">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+                    </div>
+                    <div class="grid-label label-right">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+                    </div>
+
+                    <div class="grid-wrapper">
+                        <div id="game-grid" class="grid"></div>
+                    </div>
+                </div>
+
+                <div class="bottom-stats"
+                    style="display: flex; gap: 40px; justify-content: center; background: rgba(0,0,0,0.1); padding: 1rem 2rem; border-radius: 20px; border: 1px solid var(--border); margin-top: 2rem;">
+                    <div class="stat-item">
+                        <span class="stat-label">Available</span>
+                        <span class="stat-value" id="available-count" style="color: var(--success);">100</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">My Picks</span>
+                        <span class="stat-value" id="attempts" style="color: var(--primary);">0</span>
+                    </div>
+                </div>
+            </div>
+    </div>
+    </main>
+    </div>
+
+    <!-- Win Overlay -->
+    <div id="message-overlay" class="auth-layer">
+        <div class="overlay-card">
+            <h2 style="font-size: 4rem;">💎 WINNER!</h2>
+            <p style="color: #94a3b8; font-size: 1.2rem; margin-bottom: 30px;">You found the winning square!</p>
+            <button class="btn" onclick="closeOverlay()">REDEEM NOW</button>
+        </div>
+    </div>
+
+    <script>
+        const grid = document.getElementById('game-grid');
+        const attemptsEl = document.getElementById('attempts');
+        const availableEl = document.getElementById('available-count');
+        const overlay = document.getElementById('message-overlay');
+        const authOverlay = document.getElementById('auth-overlay');
+        const sidebarUserList = document.getElementById('sidebar-user-list');
+        const gameUI = document.getElementById('game-ui');
+        const userDisplay = document.getElementById('user-display');
+        const balanceDisplay = document.getElementById('balance-display');
+        const adminNewBoardBtn = document.getElementById('admin-new-board-btn');
+        const adminSetWinnerBtn = document.getElementById('admin-set-winner-btn');
+        const adminCollectionStat = document.getElementById('admin-collection-stat');
+        const winHistoryList = document.getElementById('sidebar-win-history');
+        const boardInfo = document.getElementById('board-info');
+
+        const COST_PER_SQUARE = 50;
+        let currentUser = null;
+
+        // Audio Setup
+        const sounds = {
+            click: new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3'),
+            win: new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3')
+        };
+        sounds.click.volume = 0.5;
+
+        if (!localStorage.getItem('lucky_grid_global')) resetGlobalState();
+        if (!localStorage.getItem('user_admin')) localStorage.setItem('user_admin', JSON.stringify({ username: 'admin', phone: '0000', password: '1234', balance: 0 }));
+
+        function resetGlobalState() {
+            const current = JSON.parse(localStorage.getItem('lucky_grid_global')) || { boardNum: 0, history: [] };
+            localStorage.setItem('lucky_grid_global', JSON.stringify({
+                taken: {},
+                winner: Math.floor(Math.random() * 100),
+                boardNum: current.boardNum + 1,
+                history: current.history || []
+            }));
+        }
+
+        function toggleAuth(t) {
+            document.getElementById('login-card').classList.toggle('active', t === 'login');
+            document.getElementById('register-card').classList.toggle('active', t === 'register');
+        }
+
+        function handleRegister() {
+            const u = document.getElementById('reg-user').value.trim().toLowerCase();
+            const p = document.getElementById('reg-phone').value.trim();
+            const ps = document.getElementById('reg-pass').value;
+            const cf = document.getElementById('reg-confirm').value;
+
+            if (!u || !p || !ps || !cf) return alert("Please fill all fields!");
+            if (ps !== cf) return alert("Passwords do not match!");
+            if (localStorage.getItem(`user_${u}`)) return alert("Username already exists!");
+
+            localStorage.setItem(`user_${u}`, JSON.stringify({
+                username: u,
+                phone: p,
+                password: ps,
+                balance: 0
+            }));
+            alert("Registration successful! Now you can Login.");
+            toggleAuth('login');
+        }
+
+        function handleLogin() {
+            const inputVal = document.getElementById('login-user').value.trim().toLowerCase();
+            const ps = document.getElementById('login-pass').value;
+
+            let data = null;
+
+            // Try matching username directly first
+            const storedByUsername = localStorage.getItem(`user_${inputVal}`);
+            if (storedByUsername) {
+                data = JSON.parse(storedByUsername);
+            } else {
+                // If not username, check if it's a phone number
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.startsWith('user_')) {
+                        const uData = JSON.parse(localStorage.getItem(key));
+                        if (uData.phone === inputVal) {
+                            data = uData;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!data) return alert("User not found!");
+            if (data.password !== ps) return alert("Password incorrect!");
+
+            currentUser = data;
+            authOverlay.classList.remove('active');
+            gameUI.classList.add('active');
+
+            const u = data.username;
+            adminSetWinnerBtn.style.display = (u === 'admin') ? 'block' : 'none';
+            adminNewBoardBtn.style.display = (u === 'admin') ? 'block' : 'none';
+            updateSidebar();
+            initGame();
+        }
+
+        function promptSetWinner() {
+            const num = parseInt(prompt("Enter the lucky number (1-100):"));
+            if (isNaN(num) || num < 1 || num > 100) return alert("Invalid number!");
+            const g = JSON.parse(localStorage.getItem('lucky_grid_global'));
+            g.winner = num - 1;
+            localStorage.setItem('lucky_grid_global', JSON.stringify(g));
+            alert(`Lucky number set to ${num}!`);
+            initGame();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            gameUI.classList.remove('active'); // Hide via class
+            authOverlay.classList.add('active');
+            toggleAuth('login');
+        }
+
+        function updateSidebar() {
+            sidebarUserList.innerHTML = '';
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k.startsWith('user_')) {
+                    const u = JSON.parse(localStorage.getItem(k));
+                    const div = document.createElement('div');
+                    div.className = 'sidebar-user' + (currentUser && currentUser.username === 'admin' ? ' clickable' : '');
+                    div.style.marginBottom = '15px';
+                    if (currentUser && currentUser.username === 'admin') {
+                        div.style.cursor = 'pointer';
+                        div.onclick = () => addMoney(u.username);
+                    }
+                    const isAdmin = currentUser && currentUser.username === 'admin';
+                    div.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 15px;">
+                            <div style="flex: 1; min-width: 100px;">
+                                <span class="name" style="color: var(--primary); font-size: 1rem; margin-bottom: 0;">${u.username.toUpperCase()}</span>
+                            </div>
+                            <div style="flex: 2; font-size: 0.75rem; color: #94a3b8; display: flex; gap: 15px;">
+                                <span>📞: ${u.phone}</span>
+                                ${isAdmin ? `<span>🔑: ${u.password}</span>` : ''}
+                            </div>
+                            <div style="flex: 1; text-align: right;">
+                                <span class="bal" style="font-size: 1rem;">Rs. ${u.balance}</span>
+                            </div>
+                        </div>
+                    `;
+                    sidebarUserList.appendChild(div);
+                    if (currentUser && u.username === currentUser.username) {
+                        currentUser = u;
+                        userDisplay.textContent = u.username.toUpperCase();
+                        balanceDisplay.textContent = `Rs. ${u.balance}`;
+                    }
+                }
+            }
+
+            // Render Win History
+            const g = JSON.parse(localStorage.getItem('lucky_grid_global'));
+            winHistoryList.innerHTML = '';
+            (g.history || []).slice(-5).reverse().forEach(entry => {
+                const div = document.createElement('div');
+                div.className = 'sidebar-user';
+                div.style.padding = '10px 15px';
+                div.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                        <span style="color: var(--success); font-weight: 800;">#${entry.board}</span>
+                        <span style="color: #fff;">${entry.winner.toUpperCase()}</span>
+                        <span style="color: var(--primary);">SQ: ${entry.square}</span>
+                    </div>
+                `;
+                winHistoryList.appendChild(div);
+            });
+        }
+
+        function addMoney(u) {
+            const amt = parseInt(prompt(`Add money to ${u}:`, "500"));
+            if (isNaN(amt) || amt <= 0) return;
+            const data = JSON.parse(localStorage.getItem(`user_${u}`));
+            data.balance += amt;
+            localStorage.setItem(`user_${u}`, JSON.stringify(data));
+            updateSidebar();
+        }
+
+        function createNewBoard() {
+            if (confirm("Reset Board?")) { resetGlobalState(); initGame(); }
+        }
+
+        function initGame() {
+            grid.innerHTML = '';
+            const g = JSON.parse(localStorage.getItem('lucky_grid_global'));
+            boardInfo.textContent = `Board #${g.boardNum} | Each square costs Rs. 50`;
+            let picks = 0, avail = 0;
+            const totalTaken = Object.keys(g.taken).length;
+
+            if (currentUser && currentUser.username === 'admin') {
+                adminCollectionStat.style.display = 'block';
+                adminCollectionStat.textContent = `Total Collect: Rs. ${totalTaken * COST_PER_SQUARE}`;
+            }
+
+            for (let i = 0; i < 100; i++) {
+                const c = document.createElement('div');
+                c.className = 'cell';
+                c.textContent = i + 1;
+                if (currentUser && currentUser.username === 'admin' && i === g.winner) {
+                    c.style.borderColor = 'rgba(168, 85, 247, 0.5)';
+                    c.style.boxShadow = '0 0 10px rgba(168, 85, 247, 0.2)';
+                }
+
+                if (g.taken[i]) {
+                    if (g.taken[i] === currentUser.username) {
+                        c.classList.add('my-pick', 'revealed'); picks++;
+                        if (i === g.winner) { c.classList.add('win'); c.textContent = '💎'; }
+                    } else {
+                        c.classList.add('taken', 'revealed');
+                        c.innerHTML = `${i + 1}<div class="cell-owner">${g.taken[i]}</div>`;
+                    }
+                } else {
+                    avail++;
+                    c.onclick = () => handleBuy(c, i);
+                }
+                grid.appendChild(c);
+            }
+            attemptsEl.textContent = picks; availableEl.textContent = avail;
+            updateSidebar();
+        }
+
+        function handleBuy(c, i) {
+            if (currentUser.balance < COST_PER_SQUARE) return alert("No money!");
+            if (confirm(`Buy Square ${i + 1} for Rs. ${COST_PER_SQUARE}?`)) {
+                sounds.click.play();
+                currentUser.balance -= COST_PER_SQUARE;
+                localStorage.setItem(`user_${currentUser.username}`, JSON.stringify(currentUser));
+                const g = JSON.parse(localStorage.getItem('lucky_grid_global'));
+                g.taken[i] = currentUser.username;
+                localStorage.setItem('lucky_grid_global', JSON.stringify(g));
+
+                c.classList.add('my-pick', 'revealed');
+                if (i === g.winner) {
+                    c.classList.add('win');
+                    c.textContent = '💎';
+                    triggerWin(i + 1);
+                } else {
+                    c.textContent = '✘';
+                }
+                initGame();
+            }
+        }
+
+        function triggerWin(squareNum) {
+            sounds.win.play();
+            confetti({ particleCount: 200, spread: 80, origin: { y: 0.6 } });
+
+            // Log to History
+            const g = JSON.parse(localStorage.getItem('lucky_grid_global'));
+            if (!g.history) g.history = [];
+            g.history.push({
+                board: g.boardNum,
+                winner: currentUser.username,
+                square: squareNum,
+                date: new Date().toLocaleDateString()
+            });
+            localStorage.setItem('lucky_grid_global', JSON.stringify(g));
+
+            setTimeout(() => {
+                overlay.classList.add('active');
+                // Auto Reset in 10 seconds
+                setTimeout(() => {
+                    if (confirm("New Board is starting now! Proceed?")) {
+                        closeOverlay();
+                        createNewBoard();
+                    }
+                }, 8000);
+            }, 500);
+        }
+
+        function closeOverlay() { overlay.classList.remove('active'); }
+    </script>
+</body>
+
+</html>
